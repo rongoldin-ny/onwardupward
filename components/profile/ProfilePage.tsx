@@ -24,6 +24,9 @@ import FlipCard, { type CardSide } from "./FlipCard";
 import IdentityPanel from "./IdentityPanel";
 import PlayerCard, { type PlayerCardHandle } from "./PlayerCard";
 
+/** Set once a coach has seen the "tell users about your background" tip. */
+const PROFILE_TIP_KEY = "ou.tip.profile-tab";
+
 /** Owner header actions: share a row evenly on mobile, natural width on desktop. */
 const actionClass =
   "flex h-11 flex-auto items-center justify-center gap-2 rounded-full px-4 text-[14px] font-bold whitespace-nowrap md:flex-none md:px-5";
@@ -66,6 +69,7 @@ export default function ProfilePage({
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [profileTip, setProfileTip] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ver, setVer] = useState(0);
   // What the open form says is still missing, recomputed on every edit so the
@@ -180,6 +184,25 @@ export default function ProfilePage({
     if (result.coach) setV((cur) => ({ ...cur, coach: result.coach ?? cur.coach }));
     setToast("Application sent ✓ — we'll email you when you're approved.");
   }
+
+  // --------------------------------------------------------- profile tip
+  // Coaches see a one-time tip over the Profile tab, so the Coach tab isn't
+  // the only side they fill in. "Once" lives in this browser: it's marked seen
+  // the first time it shows.
+  const tipEligible = viewer === "owner" && !!view.coach && !!view.player;
+  useEffect(() => {
+    if (!tipEligible) return;
+    const t = setTimeout(() => {
+      try {
+        if (localStorage.getItem(PROFILE_TIP_KEY)) return;
+        localStorage.setItem(PROFILE_TIP_KEY, "1");
+      } catch {
+        return; // no storage (private mode etc.): skip the tip rather than show it every time
+      }
+      setProfileTip(true);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [tipEligible]);
 
   // ------------------------------------------------------------- AI fill
   /** The modal's proposal lands in the editor for review; autosave keeps it. */
@@ -309,6 +332,15 @@ export default function ProfilePage({
     <FlipCard
       side={side}
       onSide={setSide}
+      hint={
+        profileTip && !editing
+          ? {
+              side: "player",
+              text: "Tell users about your background outside of coaching.",
+              onDismiss: () => setProfileTip(false),
+            }
+          : undefined
+      }
       front={player}
       back={
         <>
