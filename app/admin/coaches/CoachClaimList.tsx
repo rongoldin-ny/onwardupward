@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, Copy, Search, Send } from "lucide-react";
+import { Check, Copy, Search, Send, X } from "lucide-react";
 import { Avatar, Card } from "@/components/ui";
 import { FilterRow, MultiSelect } from "@/components/MultiSelect";
-import { setInvited } from "./actions";
+import { setDeclined, setInvited } from "./actions";
 
 export type ClaimRow = {
   id: string;
@@ -22,11 +22,12 @@ export type ClaimRow = {
 };
 
 const SITE = "https://onwardupward.io";
-const STATES = ["Needs asking", "Invited", "Claim pending", "Claimed"];
+const STATES = ["Needs asking", "Invited", "Claim pending", "Claimed", "Declined"];
 
 /** Where a listing has got to, in the words the outreach list needs. */
 function stateOf(row: ClaimRow): string {
   if (row.claimedBy) return "Claimed";
+  if (row.status === "rejected") return "Declined";
   if (row.hasPendingClaim) return "Claim pending";
   if (row.invitedAt) return "Invited";
   return "Needs asking";
@@ -134,6 +135,8 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
                     <p className="truncate text-[12.5px] text-secondary">
                       {row.claimedBy
                         ? `Claimed by ${row.claimedBy}`
+                        : state === "Declined"
+                          ? "Off the site · link disabled"
                         : row.invitedAt
                           ? `Invited ${shortDate(row.invitedAt)}`
                           : (row.company ?? "—")}
@@ -142,7 +145,20 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
                 </div>
               </div>
 
-              {state !== "Claimed" && (
+              {state === "Declined" && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => startSaving(() => setDeclined(row.id, false))}
+                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-full border border-border-2 px-4 text-[13px] whitespace-nowrap text-body-2 disabled:opacity-60"
+                  >
+                    Declined · undo
+                  </button>
+                </div>
+              )}
+
+              {state !== "Claimed" && state !== "Declined" && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -165,6 +181,22 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
                     {row.invitedAt ? <Check size={13} strokeWidth={2} /> : <Send size={13} strokeWidth={1.75} />}
                     {row.invitedAt ? "Invited · undo" : "Mark invited"}
                   </button>
+                  {row.status === "unclaimed" && !row.hasPendingClaim && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        if (confirm(`Mark ${row.name} declined? Their listing comes off the site and their invite link stops working.`)) {
+                          startSaving(() => setDeclined(row.id, true));
+                        }
+                      }}
+                      aria-label={`Mark ${row.name} declined`}
+                      className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-border-2 px-4 text-[13px] whitespace-nowrap text-muted disabled:opacity-60"
+                    >
+                      <X size={13} strokeWidth={1.75} />
+                      Declined
+                    </button>
+                  )}
                 </div>
               )}
             </Card>
