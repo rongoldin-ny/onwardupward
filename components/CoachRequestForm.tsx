@@ -14,11 +14,14 @@ export default function CoachRequestForm({
   coachId,
   coachName,
   label = "Book a session",
+  quiet = false,
 }: {
   coachId: string;
   coachName: string;
   /** Text on the collapsed button. */
   label?: string;
+  /** A text link under another CTA (the coach's own booking link) instead of the gold button. */
+  quiet?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -51,6 +54,17 @@ export default function CoachRequestForm({
   }
 
   if (!open) {
+    if (quiet) {
+      return (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="block w-full py-1 text-center text-[13px] font-bold text-gold"
+        >
+          {label}
+        </button>
+      );
+    }
     return (
       <button
         type="button"

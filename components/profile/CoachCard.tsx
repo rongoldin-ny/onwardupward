@@ -488,9 +488,10 @@ function ChipRow({ items }: { items: string[] }) {
 }
 
 /**
- * "Connect with <first name>" for live listings, shown under the profile
- * links. Claimed coaches are reached through the platform (signed-out
- * visitors sign in first); curated seeds only have their own booking link.
+ * How to reach a live listing, shown under the profile links. Members see a
+ * claimed coach's own booking link first, with a message through the platform
+ * as the fallback (or the only way in, without a link). Signed-out visitors
+ * sign in first. Curated seeds only have their own booking link.
  */
 export function CoachConnect({
   coach,
@@ -500,9 +501,36 @@ export function CoachConnect({
   viewer: Viewer;
 }) {
   if (viewer === "owner" || coach.status !== "approved") return null;
-  const label = `Connect with ${(coach.full_name || "this coach").split(" ")[0]}`;
+  const first = (coach.full_name || "this coach").split(" ")[0];
+  const label = `Connect with ${first}`;
+  const book = coach.booking_url
+    ? (
+        <CoachBookLink
+          coachId={coach.id}
+          coachName={coach.full_name}
+          href={coach.booking_url}
+          className={claimButtonClass}
+        >
+          {coach.booking_url.startsWith("mailto:") ? `Email ${first}` : `Book with ${first}`}
+        </CoachBookLink>
+      )
+    : null;
+  // A claimed coach's own booking link leads (it's what they asked members to
+  // use, and the click counts as a request); messaging through the platform
+  // stays one tap away. Without a link, the message is the way in.
   if (coach.profile_id && viewer === "member") {
-    return <CoachRequestForm coachId={coach.id} coachName={coach.full_name} label={label} />;
+    if (!book) return <CoachRequestForm coachId={coach.id} coachName={coach.full_name} label={label} />;
+    return (
+      <div className="space-y-3">
+        {book}
+        <CoachRequestForm
+          coachId={coach.id}
+          coachName={coach.full_name}
+          label={`Or send ${first} a message`}
+          quiet
+        />
+      </div>
+    );
   }
   if (coach.profile_id && viewer === "public") {
     return (
@@ -511,18 +539,7 @@ export function CoachConnect({
       </a>
     );
   }
-  if (coach.booking_url) {
-    return (
-      <CoachBookLink
-        coachId={coach.id}
-        coachName={coach.full_name}
-        href={coach.booking_url}
-        className={claimButtonClass}
-      >
-        {label}
-      </CoachBookLink>
-    );
-  }
+  if (book) return book;
   return null;
 }
 
