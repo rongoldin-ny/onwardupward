@@ -44,8 +44,11 @@ export default async function CoachDetailPage({
   ]);
   if (!data) notFound();
   const coach = data as CoachRow;
-  // Drafts and pending listings are only visible to their owner.
-  if ((coach.status === "pending" || coach.status === "draft") && user?.id !== coach.profile_id) {
+  // Drafts, pending and declined listings are only visible to their owner.
+  if (
+    (coach.status === "pending" || coach.status === "draft" || coach.status === "rejected") &&
+    user?.id !== coach.profile_id
+  ) {
     notFound();
   }
   if (coach.profile_id && user?.id === coach.profile_id) redirect("/profile?side=coach");
