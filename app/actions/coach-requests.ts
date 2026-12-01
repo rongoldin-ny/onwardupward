@@ -118,6 +118,26 @@ export async function requestCoaching(
     event_type: "coach_view",
     metadata: { coach_id: coach.id, coach: coach.full_name, kind: "book", via: "request" },
   });
+  // Kept so the coach can find it again on their coach home.
+  await admin.from("coach_requests").insert({ coach_id: coach.id, member_id: user.id, message: body });
+
+  // The member's copy: proof it went, and what they said.
+  if (user.email) {
+    const memberFirst = (user.name ?? "there").split(" ")[0];
+    await sendEmail({
+      to: user.email,
+      subject: `Your note to ${coachFirstName} was sent`,
+      html: emailShell(
+        `${memberFirst}, your note is on its way.`,
+        `<p>We sent this to ${escapeHtml(coach.full_name ?? "the coach")} with your profile attached.
+          Their reply comes straight to this email address.</p>
+         <div style="margin-top:18px;border-left:2px solid #2e2e34;padding-left:14px;color:#8d8677">
+           ${toParagraphs(body)}
+         </div>`,
+        { label: `See ${coachFirstName}'s profile`, url: `https://onwardupward.io/coaches/${coach.id}` },
+      ),
+    });
+  }
 
   return {};
 }

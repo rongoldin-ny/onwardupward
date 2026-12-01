@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { syncCoachIdentity } from "./coaches-db";
 import type { Profile } from "./db";
 import { emailShell, sendEmail } from "./email";
+import { LET_IN } from "./let-in";
 import { supabaseAdmin } from "./supabase/server";
 
 /**
@@ -160,7 +161,7 @@ export async function claimListing(
     if (!won?.length) return "unavailable";
     await syncCoachIdentity(user.id);
     // We invited them (or listed them by hand), so they skip the waitlist.
-    await admin.from("profiles").update({ waitlisted_at: null }).eq("id", user.id);
+    await admin.from("profiles").update(LET_IN).eq("id", user.id);
     // Only one person owns a slot — settle any requests others had open on it.
     await admin
       .from("coach_claims")

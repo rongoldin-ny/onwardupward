@@ -47,7 +47,7 @@ export default function CoachRequestForm({
       <div className="rounded-[20px] border border-gold-border bg-gold-tint px-6 py-5 text-center">
         <p className="text-[15px] font-bold text-gold">Sent to {firstName}.</p>
         <p className="mt-1.5 text-[13px] leading-[1.5] text-secondary">
-          They&apos;ll reply straight to your email.
+          We emailed you a copy. They&apos;ll reply straight to your email.
         </p>
       </div>
     );

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireVetter } from "@/lib/vetting";
+import { LET_IN } from "@/lib/let-in";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { emailShell, sendEmail } from "@/lib/email";
 
@@ -21,7 +22,7 @@ export async function approveCandidate(profileId: string): Promise<void> {
   if (data.vetting_status !== "approved") {
     await admin
       .from("profiles")
-      .update({ vetting_status: "approved", waitlisted_at: null })
+      .update(LET_IN)
       .eq("id", profileId);
 
     if (data.email) {

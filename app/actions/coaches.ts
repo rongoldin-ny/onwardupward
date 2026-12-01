@@ -15,6 +15,7 @@ import { normalizeUrl } from "@/lib/extract";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { ROLE_TYPES } from "@/lib/taxonomy";
 import { requireVetter } from "@/lib/vetting";
+import { LET_IN } from "@/lib/let-in";
 
 /** Email addresses become mailto links; anything else must be a valid URL. */
 function normalizeBooking(raw: string): string | null {
@@ -183,7 +184,7 @@ export async function approveCoach(coachId: string): Promise<void> {
     await admin.from("coaches").update({ status: "approved" }).eq("id", coachId);
     // Approving the card is also what lets a waitlisted coach in.
     if (data.profile_id) {
-      await admin.from("profiles").update({ waitlisted_at: null }).eq("id", data.profile_id);
+      await admin.from("profiles").update(LET_IN).eq("id", data.profile_id);
     }
     if (data.email) {
       const firstName = String(data.full_name ?? "there").split(" ")[0];

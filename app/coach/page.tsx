@@ -5,8 +5,10 @@ import { requireUser } from "@/lib/auth";
 import { coachMissing } from "@/lib/coach-shared";
 import { getCoachByProfileId } from "@/lib/coaches-db";
 import { coachAnalytics } from "@/lib/coach-analytics";
+import { getCoachRequests } from "@/lib/coach-requests";
 import { signOut } from "@/app/actions/auth";
 import CoachAnalyticsTiles, { BookingLinkNudge } from "@/components/CoachAnalyticsTiles";
+import CoachRequests from "@/components/CoachRequests";
 import FlashToast from "@/components/FlashToast";
 import { Card, Eyebrow, Logo, PageFrame } from "@/components/ui";
 
@@ -27,7 +29,10 @@ export default async function CoachHubPage({
   const listing = await getCoachByProfileId(user.id);
   if (!listing) redirect("/profile?side=coach");
 
-  const analytics = await coachAnalytics(listing.id);
+  const [analytics, requests] = await Promise.all([
+    coachAnalytics(listing.id),
+    getCoachRequests(listing.id),
+  ]);
   const missing = coachMissing(listing);
 
   return (
@@ -98,12 +103,20 @@ export default async function CoachHubPage({
               </div>
             </section>
 
-            <section className="mt-10 lg:mt-0">
-              <Eyebrow>Your stats</Eyebrow>
-              <div className="mt-4">
-                <CoachAnalyticsTiles analytics={analytics} />
-              </div>
-            </section>
+            <div className="mt-10 lg:mt-0">
+              <section>
+                <Eyebrow>Messages from members</Eyebrow>
+                <div className="mt-4">
+                  <CoachRequests requests={requests} />
+                </div>
+              </section>
+              <section className="mt-10">
+                <Eyebrow>Your stats</Eyebrow>
+                <div className="mt-4">
+                  <CoachAnalyticsTiles analytics={analytics} />
+                </div>
+              </section>
+            </div>
           </div>
         </main>
       </div>
