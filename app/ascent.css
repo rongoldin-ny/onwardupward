@@ -111,6 +111,9 @@
 .ascent .outline-gold { color: transparent; -webkit-text-stroke: 1.5px var(--a-gold); }
 .ascent .hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; margin-top: 44px; }
 .ascent .hero-sub { font-size: 14px; color: var(--a-secondary); max-width: 340px; line-height: 1.5; }
+/* "For coaches" sits in the nav on desktop; on phones the nav has no room, so
+   it moves under the hero line instead. */
+.ascent .hero-coaches { display: none; }
 .ascent .scroll-cue {
   position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
   font-size: 11px; letter-spacing: 0.18em; color: var(--a-muted);
@@ -211,6 +214,8 @@
    the nav's Join waits for the first scroll (.scrolled, set in AscentHome). */
 @media (max-width: 767.98px) {
   .ascent .hero-signup { display: none; }
+  .ascent .nav-coaches { display: none; }
+  .ascent .hero-coaches { display: block; margin-top: 14px; font-weight: 700; }
   .ascent .hero-row { margin-top: 28px; }
   /* Hidden Join takes no room (width, padding and the flex gap collapse),
      so "Sign in" sits flush right until Join slides in beside it. */

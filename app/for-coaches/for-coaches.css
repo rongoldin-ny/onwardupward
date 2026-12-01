@@ -1,0 +1,100 @@
+/* "For coaches" page. Builds on the landing's .ascent tokens and buttons;
+   everything here is scoped under .fc. */
+
+.fc { min-height: 100svh; overflow-x: hidden; }
+.fc .gold { color: var(--a-gold); }
+
+.fc .fc-nav {
+  position: relative; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px clamp(20px, 4vw, 44px);
+}
+
+.fc .fc-nav .ou-logo { color: var(--a-text); }
+
+/* hero */
+.fc .fc-hero {
+  position: relative;
+  padding: clamp(40px, 10vh, 120px) var(--a-pad-x) clamp(60px, 10vh, 120px);
+  max-width: 1200px;
+}
+.fc .fc-hero h1 {
+  margin: 22px 0 0; font-weight: 900; font-size: clamp(44px, 7.4vw, 104px);
+  line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance;
+}
+.fc .fc-lede {
+  margin: 30px 0 0; max-width: 760px;
+  font-weight: 800; font-size: clamp(20px, 2.4vw, 28px); line-height: 1.3;
+  letter-spacing: -0.015em; color: var(--a-text); text-wrap: pretty;
+}
+.fc .fc-why {
+  margin: 22px 0 0; max-width: 680px; padding-left: 18px;
+  border-left: 2px solid var(--a-gold);
+  font-size: clamp(16px, 1.6vw, 18px); line-height: 1.55; color: var(--a-text);
+}
+.fc .fc-body {
+  margin: 22px 0 0; max-width: 640px;
+  font-size: 16px; line-height: 1.6; color: var(--a-secondary);
+}
+.fc .fc-free {
+  margin-top: 30px; max-width: 640px;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 20px 22px; border: 1px solid var(--a-border1); border-radius: 20px;
+  background: rgba(232, 201, 135, 0.05);
+  font-size: 15px; line-height: 1.55; color: var(--a-text);
+}
+.fc .fc-free-tag {
+  align-self: flex-start;
+  font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--a-gold); border: 1px solid rgba(232, 201, 135, 0.4);
+  border-radius: 999px; padding: 5px 12px;
+}
+
+/* features: copy beside screenshots on desktop, stacked on phones */
+.fc .fc-feature {
+  position: relative;
+  display: grid; gap: clamp(36px, 5vw, 72px); align-items: center;
+  padding: clamp(60px, 10vh, 120px) var(--a-pad-x);
+  border-top: 1px solid var(--a-border1);
+}
+@media (min-width: 1024px) {
+  .fc .fc-feature { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .fc .fc-feature-alt { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .fc .fc-feature-alt .fc-copy { order: 2; }
+}
+.fc .fc-copy { max-width: 520px; }
+.fc .fc-copy h2 {
+  margin: 0; font-weight: 900; font-size: clamp(30px, 3.6vw, 46px);
+  letter-spacing: -0.02em; line-height: 1.05;
+}
+.fc .fc-copy p { margin: 18px 0 0; font-size: 16px; line-height: 1.6; color: var(--a-secondary); }
+
+/* the screenshots */
+.fc .fc-shot {
+  margin: 0; overflow: hidden;
+  border: 1px solid var(--a-border2); border-radius: 18px;
+  background: #17171a;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+.fc .fc-shot img { display: block; width: 100%; height: auto; }
+
+/* Two coach profiles overlapping: Frank behind, up and left; Ron in front. */
+.fc .fc-stack { position: relative; }
+.fc .fc-stack:not(.fc-stack-single) { padding: 0 0 14% 0; }
+.fc .fc-shot-back { width: 82%; opacity: 0.8; }
+.fc .fc-shot-front {
+  position: absolute; right: 0; bottom: 0; width: 82%;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7), 0 0 60px rgba(232, 201, 135, 0.08);
+}
+
+.fc .cta { min-height: 70svh; border-top: 1px solid var(--a-border1); }
+.fc .cta h2 { font-size: clamp(44px, 7vw, 96px); }
+
+/* Phones: one CTA on the first screen at most, so the nav's Join waits for
+   the closing section, and the overlap tightens to fit 375px. */
+@media (max-width: 767.98px) {
+  .fc .fc-nav-join { display: none; }
+  .fc .fc-shot { border-radius: 12px; }
+  .fc .fc-shot-back, .fc .fc-shot-front { width: 88%; }
+  .fc .fc-stack:not(.fc-stack-single) { padding-bottom: 22%; }
+}

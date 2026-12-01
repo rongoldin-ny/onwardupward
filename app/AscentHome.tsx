@@ -79,6 +79,7 @@ export default function AscentHome() {
       <nav className="nav">
         <span className="logo ou-logo"><CollapsingLogoMark /></span>
         <div className="nav-right">
+          <Link className="nav-signin nav-coaches" href="/for-coaches">For coaches</Link>
           <Link className="nav-signin" href="/signin">Sign in</Link>
           <a className="btn btn-sm" href="#join">Join</a>
         </div>
@@ -105,6 +106,7 @@ export default function AscentHome() {
             <span className="hero-sub">
               Get started exploring potential mentors, advertising your coaching
               practice, or both.
+              <Link className="hero-coaches" href="/for-coaches">Are you a coach? How it works →</Link>
             </span>
           </div>
           <div className="scroll-cue">SCROLL TO LEVEL UP ↓</div>
