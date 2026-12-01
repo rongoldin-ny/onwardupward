@@ -28,10 +28,13 @@ export default async function CoachDetailPage({
   const { id } = await params;
   // Landing here straight from a claim that still needs a look — see
   // app/auth/callback/route.ts.
+  const query = await searchParams;
   const notice =
-    (await searchParams).welcome === "claim"
+    query.welcome === "claim"
       ? "You're in! We're confirming this listing is yours — we'll email you the moment it's yours to edit."
-      : undefined;
+      : query.invite
+        ? "This is the listing we made for you. It's hidden from members until you claim it, then it's yours to edit."
+        : undefined;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const admin = supabaseAdmin();

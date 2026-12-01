@@ -7,7 +7,7 @@ import { TextField } from "@/components/fields";
 import { Cta } from "@/components/ui";
 import Turnstile from "@/components/Turnstile";
 
-export default function SignUpForm() {
+export default function SignUpForm({ claiming = false }: { claiming?: boolean }) {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(signUp, {});
 
   if (state.notice) return <AuthNotice>{state.notice}</AuthNotice>;
@@ -33,7 +33,7 @@ export default function SignUpForm() {
       <Turnstile resetKey={state} />
       {state.error && <p className="text-[14px] text-gold">{state.error}</p>}
       <Cta type="submit" disabled={pending}>
-        {pending ? "Joining…" : "Join the waitlist"}
+        {pending ? (claiming ? "Creating…" : "Joining…") : claiming ? "Claim my listing" : "Join the waitlist"}
       </Cta>
     </form>
   );

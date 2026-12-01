@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, Copy, Search } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { Check, Copy, Search, Send } from "lucide-react";
 import { Avatar, Card } from "@/components/ui";
 import { FilterRow, MultiSelect } from "@/components/MultiSelect";
+import { setInvited } from "./actions";
 
 export type ClaimRow = {
   id: string;
@@ -14,22 +15,37 @@ export type ClaimRow = {
   /** The account that owns it, once a claim has been approved. */
   claimedBy: string | null;
   hasPendingClaim: boolean;
+  /** Secret for this listing's personal invite link (admin-only page). */
+  inviteToken: string | null;
+  /** When the admin marked the invite as sent. */
+  invitedAt: string | null;
 };
 
 const SITE = "https://onwardupward.io";
-const STATES = ["Needs asking", "Claim pending", "Claimed"];
+const STATES = ["Needs asking", "Invited", "Claim pending", "Claimed"];
 
 /** Where a listing has got to, in the words the outreach list needs. */
 function stateOf(row: ClaimRow): string {
   if (row.claimedBy) return "Claimed";
   if (row.hasPendingClaim) return "Claim pending";
+  if (row.invitedAt) return "Invited";
   return "Needs asking";
+}
+
+function inviteUrl(row: ClaimRow): string {
+  return row.inviteToken ? `${SITE}/claim/${row.id}?t=${row.inviteToken}` : `${SITE}/coaches/${row.id}`;
+}
+
+/** "Dec 1" — short enough for the meta line at 375px. */
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
   const [q, setQ] = useState("");
   const [states, setStates] = useState<string[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
+  const [saving, startSaving] = useTransition();
 
   async function copy(text: string, key: string) {
     try {
@@ -73,7 +89,7 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
             type="button"
             onClick={() =>
               copy(
-                unclaimed.map((r) => `${r.name}\t${SITE}/coaches/${r.id}`).join("\n"),
+                unclaimed.map((r) => `${r.name}\t${inviteUrl(r)}`).join("\n"),
                 "all",
               )
             }
@@ -108,7 +124,7 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
                       className={`eyebrow shrink-0 rounded-full border px-2.5 py-1 text-[9px] ${
                         state === "Claimed"
                           ? "border-success/35 text-success"
-                          : state === "Claim pending"
+                          : state === "Claim pending" || state === "Invited"
                             ? "border-gold-active text-gold"
                             : "border-border-2 text-muted"
                       }`}
@@ -116,7 +132,11 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
                       {state}
                     </span>
                     <p className="truncate text-[12.5px] text-secondary">
-                      {row.claimedBy ? `Claimed by ${row.claimedBy}` : (row.company ?? "—")}
+                      {row.claimedBy
+                        ? `Claimed by ${row.claimedBy}`
+                        : row.invitedAt
+                          ? `Invited ${shortDate(row.invitedAt)}`
+                          : (row.company ?? "—")}
                     </p>
                   </div>
                 </div>
@@ -126,27 +146,24 @@ export default function CoachClaimList({ rows }: { rows: ClaimRow[] }) {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => copy(`${SITE}/coaches/${row.id}`, `listing-${row.id}`)}
+                    onClick={() => copy(inviteUrl(row), `invite-${row.id}`)}
                     className="flex h-9 flex-1 items-center justify-center gap-2 rounded-full border border-gold-border px-4 text-[13px] font-bold whitespace-nowrap text-gold"
                   >
-                    {copied === `listing-${row.id}` ? (
+                    {copied === `invite-${row.id}` ? (
                       <Check size={13} strokeWidth={2} />
                     ) : (
                       <Copy size={13} strokeWidth={1.75} />
                     )}
-                    {copied === `listing-${row.id}` ? "Copied" : "Copy listing link"}
+                    {copied === `invite-${row.id}` ? "Copied" : "Copy invite link"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => copy(`${SITE}/claim/${row.id}`, `claim-${row.id}`)}
-                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-full border border-border-2 px-4 text-[13px] whitespace-nowrap text-body-2"
+                    disabled={saving}
+                    onClick={() => startSaving(() => setInvited(row.id, !row.invitedAt))}
+                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-full border border-border-2 px-4 text-[13px] whitespace-nowrap text-body-2 disabled:opacity-60"
                   >
-                    {copied === `claim-${row.id}` ? (
-                      <Check size={13} strokeWidth={2} />
-                    ) : (
-                      <Copy size={13} strokeWidth={1.75} />
-                    )}
-                    {copied === `claim-${row.id}` ? "Copied" : "Copy claim link"}
+                    {row.invitedAt ? <Check size={13} strokeWidth={2} /> : <Send size={13} strokeWidth={1.75} />}
+                    {row.invitedAt ? "Invited · undo" : "Mark invited"}
                   </button>
                 </div>
               )}

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { arrivalFor } from "@/lib/arrival";
-import { COACH_CLAIM_COOKIE } from "@/lib/claims";
+import { COACH_CLAIM_COOKIE, decodeClaim } from "@/lib/claims";
 import type { Profile } from "@/lib/db";
 import { supabaseRoute } from "@/lib/supabase/server";
 
@@ -44,11 +44,11 @@ export async function GET(request: NextRequest) {
   const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   if (!data) return fail();
 
-  const claimCoachId = request.cookies.get(COACH_CLAIM_COOKIE)?.value;
-  const destination = await arrivalFor(data as Profile, { claimCoachId });
+  const claimCookie = request.cookies.get(COACH_CLAIM_COOKIE)?.value;
+  const destination = await arrivalFor(data as Profile, { claim: decodeClaim(claimCookie) });
 
   const response = NextResponse.redirect(new URL(destination, origin));
   applyCookies(response);
-  if (claimCoachId) response.cookies.delete(COACH_CLAIM_COOKIE);
+  if (claimCookie) response.cookies.delete(COACH_CLAIM_COOKIE);
   return response;
 }

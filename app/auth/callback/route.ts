@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseRoute } from "@/lib/supabase/server";
 import { arrivalFor } from "@/lib/arrival";
-import { COACH_CLAIM_COOKIE } from "@/lib/claims";
+import { COACH_CLAIM_COOKIE, decodeClaim } from "@/lib/claims";
 import type { Profile } from "@/lib/db";
 import { recordTermsAcceptance, TERMS_COOKIE } from "@/lib/terms";
 
@@ -41,12 +41,12 @@ export async function GET(request: NextRequest) {
     await recordTermsAcceptance(profile).catch(() => {});
   }
 
-  const claimCoachId = request.cookies.get(COACH_CLAIM_COOKIE)?.value;
-  const destination = await arrivalFor(profile, { claimCoachId, next });
+  const claimCookie = request.cookies.get(COACH_CLAIM_COOKIE)?.value;
+  const destination = await arrivalFor(profile, { claim: decodeClaim(claimCookie), next });
 
   const response = NextResponse.redirect(new URL(destination, origin));
   applyCookies(response);
-  if (claimCoachId) response.cookies.delete(COACH_CLAIM_COOKIE);
+  if (claimCookie) response.cookies.delete(COACH_CLAIM_COOKIE);
   response.cookies.delete(TERMS_COOKIE);
   return response;
 }

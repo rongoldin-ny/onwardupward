@@ -561,7 +561,9 @@ export function CoachClaimCta({
       </a>
       <p className="mt-3 text-center text-[12.5px] leading-[1.5] text-secondary">
         Create an account and this page becomes yours to edit.{" "}
-        <a href={`/signin?next=${encodeURIComponent(`/coaches/${coach.id}`)}`}>Already a member?</a>
+        {/* Through /claim so the claim survives signing in, rather than landing
+            them back here signed in, where an unclaimed listing is hidden. */}
+        <a href={`/claim/${coach.id}?to=signin`}>Already a member?</a>
       </p>
     </>
   );
