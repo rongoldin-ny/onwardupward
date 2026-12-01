@@ -364,7 +364,7 @@ export default function CoachCard({
               </Section>
             )}
             {coach?.credentials && (
-              <Section title="Coaching credentials">
+              <Section title="Coaching credentials" pill={<CertificationInfo />}>
                 <p className="text-[15px] leading-[1.6] text-body">{coach.credentials}</p>
               </Section>
             )}
