@@ -577,13 +577,16 @@ export function CoachClaimCta({
       // (the autosave form) — browsers don't allow nested forms and
       // reassociate the submit button with the outer one instead, so
       // this calls the server action directly from a plain button.
-      <button
-        type="button"
-        onClick={() => void claimCoach(coach.id)}
-        className={claimButtonClass}
-      >
-        {label ?? "This you? Claim your slot"}
-      </button>
+      <>
+        <button
+          type="button"
+          onClick={() => void claimCoach(coach.id)}
+          className={claimButtonClass}
+        >
+          {label ?? "This you? Claim your slot"}
+        </button>
+        <ForCoachesLink />
+      </>
     );
   }
   return (
@@ -600,6 +603,20 @@ export function CoachClaimCta({
             them back here signed in, where an unclaimed listing is hidden. */}
         <a href={`/claim/${coach.id}?to=signin`}>Already a member?</a>
       </p>
+      <ForCoachesLink />
     </>
+  );
+}
+
+/** For a coach deciding whether to claim: what the platform does for them. */
+function ForCoachesLink() {
+  return (
+    <p className="mt-3 text-center text-[12.5px] leading-[1.5]">
+      <a href="/for-coaches" target="_blank" rel="noopener" className="font-bold text-gold">
+        {/* Shorter on phones, where the full line wraps. */}
+        <span className="md:hidden">About onward/upward for coaches →</span>
+        <span className="hidden md:inline">Learn more about onward/upward for coaches →</span>
+      </a>
+    </p>
   );
 }
