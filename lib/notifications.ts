@@ -14,6 +14,7 @@ import { getDirectoryCoaches } from "./coaches-db";
 import { emailShell, sendEmail } from "./email";
 import { getReadsPageData } from "./mentorship-posts";
 import { supabaseAdmin } from "./supabase/server";
+import { unsubscribeHeaders, unsubscribePageUrl, type MailKind } from "./unsubscribe";
 
 type PrefKey = "weekly_digest" | "product_updates";
 
@@ -26,8 +27,12 @@ type Recipient = {
 
 const SEND_GAP_MS = 120;
 
-const SETTINGS_NOTE = `<p style="margin-top:12px;font-size:13px;color:#8d8677">
-  You can turn these off any time in Settings → Notifications.</p>`;
+/** Footer for broadcast mail: one link that stops this kind, no sign-in needed. */
+function settingsNote(profileId: string, kind: MailKind): string {
+  return `<p style="margin-top:12px;font-size:13px;color:#8d8677">
+  <a href="${unsubscribePageUrl(profileId, kind)}" style="color:#8d8677">Unsubscribe</a>
+  from these, or manage all emails in Settings → Notifications.</p>`;
+}
 
 /** A missing pref means opted in — the toggles default to on. */
 function optedIn(r: Recipient, key: PrefKey): boolean {
@@ -35,12 +40,18 @@ function optedIn(r: Recipient, key: PrefKey): boolean {
 }
 
 async function sendSequentially(
+  kind: MailKind,
   recipients: { email: string; subject: string; html: string; id: string }[],
   onSent?: (id: string) => Promise<void>,
 ): Promise<number> {
   let sent = 0;
   for (const r of recipients) {
-    const ok = await sendEmail({ to: r.email, subject: r.subject, html: r.html });
+    const ok = await sendEmail({
+      to: r.email,
+      subject: r.subject,
+      html: r.html,
+      headers: unsubscribeHeaders(r.id, kind),
+    });
     if (ok) {
       sent += 1;
       await onSent?.(r.id);
@@ -77,7 +88,7 @@ function linkList(items: { url: string; primary: string; secondary: string }[]):
 }
 
 /**
- * One digest per approved candidate: coaches who just joined and match their
+ * One digest per approved member, coach or admin: coaches who just joined and match their
  * discipline, reads published this week, and — for members who run a coach
  * listing — how that listing performed.
  *
@@ -96,13 +107,18 @@ export async function sendWeeklyDigests(): Promise<DigestResult> {
   // Approved only: a pending member's listing isn't live yet.
   const { data: profileRows } = await supabase
     .from("profiles")
-    .select("id, name, email, role_type, notification_prefs, last_digest_sent_at")
-    .eq("role", "candidate")
+    .select("id, name, email, role, role_type, notification_prefs, last_digest_sent_at")
+    // Anyone let in (lib/let-in.ts marks them approved). Coaches too: their
+    // listing's numbers are the part of the digest written for them.
+    .in("role", ["candidate", "coach", "admin"])
     .eq("vetting_status", "approved")
+    .eq("onboarding_complete", true)
+    .is("waitlisted_at", null)
     .is("archived_at", null)
     .not("email", "is", null);
 
   const all = (profileRows ?? []) as (Recipient & {
+    role: string;
     role_type: string | null;
     last_digest_sent_at: string | null;
   })[];
@@ -149,7 +165,9 @@ export async function sendWeeklyDigests(): Promise<DigestResult> {
       discipline
         ? newCoaches.filter((c) => coachSpecialtyLabels(c).includes(discipline))
         : newCoaches
-    ).slice(0, SECTION_LIMIT);
+    )
+      .filter((c) => c.profile_id !== p.id) // not their own listing
+      .slice(0, SECTION_LIMIT);
     if (coachPicks.length > 0) {
       blocks.push(
         section(
@@ -210,17 +228,20 @@ export async function sendWeeklyDigests(): Promise<DigestResult> {
       id: p.id,
       email: p.email as string,
       subject: "Your week on onward/upward",
-      html: emailShell(`${firstName}, here's your week.`, `${blocks.join("")}${SETTINGS_NOTE}`, {
-        label: "Open your dashboard",
-        url: "https://onwardupward.io/dashboard",
-      }),
+      html: emailShell(
+        `${firstName}, here's your week.`,
+        `${blocks.join("")}${settingsNote(p.id, "weekly_digest")}`,
+        p.role === "coach"
+          ? { label: "Open your coach home", url: "https://onwardupward.io/coach" }
+          : { label: "Open your dashboard", url: "https://onwardupward.io/dashboard" },
+      ),
     });
   }
 
   // If the stamp can't be written (migration 0023 not applied), stop rather
   // than keep going: without it the cooldown never engages and the next fire
   // would mail everyone all over again.
-  const sent = await sendSequentially(queue, async (id) => {
+  const sent = await sendSequentially("weekly_digest", queue, async (id) => {
     const { error } = await supabase
       .from("profiles")
       .update({ last_digest_sent_at: new Date().toISOString() })
@@ -279,13 +300,17 @@ export async function sendProductUpdate(
     (r) => r.email && optedIn(r, "product_updates"),
   );
 
-  const html = emailShell(subject, `${bodyToHtml(body)}${SETTINGS_NOTE}`, {
-    label: "Open onward/upward",
-    url: "https://onwardupward.io/dashboard",
-  });
-
   const sent = await sendSequentially(
-    recipients.map((r) => ({ id: r.id, email: r.email as string, subject, html })),
+    "product_updates",
+    recipients.map((r) => ({
+      id: r.id,
+      email: r.email as string,
+      subject,
+      html: emailShell(subject, `${bodyToHtml(body)}${settingsNote(r.id, "product_updates")}`, {
+        label: "Open onward/upward",
+        url: "https://onwardupward.io/signin",
+      }),
+    })),
   );
   return { recipients: recipients.length, sent };
 }

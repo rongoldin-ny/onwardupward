@@ -12,6 +12,8 @@ export async function sendEmail(opts: {
   html: string;
   /** So a member's request can be answered by just hitting reply. */
   replyTo?: string;
+  /** Extra headers, e.g. List-Unsubscribe on broadcast mail. */
+  headers?: Record<string, string>;
 }): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
@@ -28,6 +30,7 @@ export async function sendEmail(opts: {
         subject: opts.subject,
         html: opts.html,
         ...(opts.replyTo ? { reply_to: [opts.replyTo] } : {}),
+        ...(opts.headers ? { headers: opts.headers } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });

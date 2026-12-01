@@ -17,8 +17,12 @@ export const currentUser = cache(async (): Promise<Profile | null> => {
 });
 
 /** Where a signed-in user's "home" is, per PRD §7.2. */
+/**
+ * Where "home" is. Admins land on the same member dashboard as everyone else;
+ * the Admin area is a nav link away.
+ */
 export function homeFor(user: Profile): string {
-  if (user.role === "admin") return "/admin";
+  if (user.role === "admin") return "/dashboard";
   if (onWaitlist(user)) return WAITLISTED;
   if (!user.onboarding_complete) return user.role_chosen ? "/onboarding" : "/role";
   if (user.role === "coach") return "/coach";
@@ -68,9 +72,10 @@ export async function requireUser(
   return user;
 }
 
+/** Member pages: members, and admins (whose home is the member dashboard). */
 export async function requireCandidate(): Promise<Profile> {
   const user = await requireUser();
-  if (user.role !== "candidate") redirect(homeFor(user));
+  if (user.role !== "candidate" && user.role !== "admin") redirect(homeFor(user));
   return user;
 }
 

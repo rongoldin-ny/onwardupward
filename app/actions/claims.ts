@@ -8,6 +8,7 @@ import { emailShell, sendEmail } from "@/lib/email";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/db";
 import { requireVetter } from "@/lib/vetting";
+import { LET_IN } from "@/lib/let-in";
 
 /**
  * Signed-in member taps "This you? Claim your slot". Same rules as the signup
@@ -57,7 +58,7 @@ export async function approveClaim(claimId: string): Promise<void> {
   if (profile) await adoptClaimant(profile, { becomesCoach: true });
   // Approving the claim is the vetting: let them in if they'd been waitlisted
   // while it was in review.
-  await admin.from("profiles").update({ waitlisted_at: null }).eq("id", claim.profile_id);
+  await admin.from("profiles").update(LET_IN).eq("id", claim.profile_id);
   await admin.from("coach_claims").update({ status: "approved" }).eq("id", claimId);
   // Only one person can own a slot — clear out any other pending requests for it.
   await admin

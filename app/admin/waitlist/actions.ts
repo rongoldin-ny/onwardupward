@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireVetter } from "@/lib/vetting";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { emailShell, escapeHtml, sendEmail } from "@/lib/email";
+import { LET_IN } from "@/lib/let-in";
 
 /**
  * Let a waitlisted coach in who never submitted a coaching card, so there's
@@ -20,7 +21,7 @@ export async function letInFromWaitlist(profileId: string): Promise<void> {
     .maybeSingle();
   if (!data?.waitlisted_at) redirect("/admin/waitlist");
 
-  await admin.from("profiles").update({ waitlisted_at: null }).eq("id", profileId);
+  await admin.from("profiles").update(LET_IN).eq("id", profileId);
   if (data.email) {
     const firstName = (data.name ?? "there").split(" ")[0];
     await sendEmail({
