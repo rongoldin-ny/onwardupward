@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Pencil, Search } from "lucide-react";
+import { ArrowRight, Pencil, Search, UserRound } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { coachMissing } from "@/lib/coach-shared";
 import { getCoachByProfileId } from "@/lib/coaches-db";
 import { coachAnalytics } from "@/lib/coach-analytics";
 import { getCoachRequests } from "@/lib/coach-requests";
+import { getReferences, getWorkHistory, type Profile } from "@/lib/db";
 import { signOut } from "@/app/actions/auth";
 import CoachAnalyticsTiles, { BookingLinkNudge } from "@/components/CoachAnalyticsTiles";
 import CoachRequests from "@/components/CoachRequests";
@@ -29,10 +30,13 @@ export default async function CoachHubPage({
   const listing = await getCoachByProfileId(user.id);
   if (!listing) redirect("/profile?side=coach");
 
-  const [analytics, requests] = await Promise.all([
+  const [analytics, requests, work, refs] = await Promise.all([
     coachAnalytics(listing.id),
     getCoachRequests(listing.id),
+    getWorkHistory(user.id),
+    getReferences(user.id),
   ]);
+  const profileTabEmpty = isProfileTabEmpty(user, work.length + refs.length);
   const missing = coachMissing(listing);
 
   return (
@@ -93,6 +97,24 @@ export default async function CoachHubPage({
                     </p>
                   </Link>
                 )}
+                {/* Stays until they've put anything at all on the Profile tab. */}
+                {profileTabEmpty && (
+                  <Link href="/profile" className="block">
+                    <Card className="card-hover flex items-center justify-between gap-4 border-gold-active p-5">
+                      <div className="flex items-start gap-3">
+                        <UserRound size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-gold" />
+                        <div>
+                          <p className="text-[15px] font-bold text-cream">Add to your profile</p>
+                          <p className="mt-1 text-[13px] leading-[1.5] text-secondary">
+                            Tell users about your background outside of coaching under the Profile
+                            tab to build trust and credibility.
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight size={18} strokeWidth={1.5} className="shrink-0 text-gold" />
+                    </Card>
+                  </Link>
+                )}
                 {!listing.booking_url && <BookingLinkNudge />}
                 <ActionRow href="/profile?side=coach" icon={<Pencil size={16} strokeWidth={1.75} />}>
                   Edit your profile
@@ -143,5 +165,24 @@ function ActionRow({
         <ArrowRight size={18} strokeWidth={1.5} className="shrink-0 text-gold" />
       </Card>
     </Link>
+  );
+}
+
+/**
+ * Nothing on the Profile tab yet: the same fields the profile card treats as
+ * empty (PlayerCard), plus work history and references counted by the caller.
+ */
+function isProfileTabEmpty(p: Profile, rows: number): boolean {
+  return (
+    rows === 0 &&
+    !p.role_type &&
+    !p.career_stage &&
+    !p.dream_job &&
+    !p.growth_goal &&
+    !p.last_role_text &&
+    (p.brags ?? []).length === 0 &&
+    (p.industries ?? []).length === 0 &&
+    (p.ai_superpowers ?? []).length === 0 &&
+    (p.portfolio_images ?? []).length === 0
   );
 }
