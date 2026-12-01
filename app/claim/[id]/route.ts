@@ -58,6 +58,6 @@ export async function GET(
     : searchParams.get("to") === "signin" ? "/signin"
     : "/signup";
   const response = NextResponse.redirect(new URL(to, origin));
-  response.cookies.set(COACH_CLAIM_COOKIE, encodeClaim(claim), claimCookieOptions(origin.startsWith("https://")));
+  response.cookies.set(COACH_CLAIM_COOKIE, encodeClaim(claim), claimCookieOptions(origin.startsWith("https://"), claim));
   return response;
 }

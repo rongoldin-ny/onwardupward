@@ -42,9 +42,18 @@ export function decodeClaim(value: string | null | undefined): PendingClaim | un
   return { coachId, token: token && TOKEN.test(token) ? token : undefined };
 }
 
-/** Coaches open invites days later, on another device: a week, not an hour. */
-export function claimCookieOptions(secure: boolean) {
-  return { httpOnly: true, sameSite: "lax" as const, secure, path: "/", maxAge: 60 * 60 * 24 * 7 };
+/**
+ * How long a browser remembers a claim. A personal invite (with its token)
+ * keeps a week: coaches open one and come back to sign up days later, and the
+ * token already proves it's them. A tokenless "This you?" only files a claim
+ * for review, so it lasts an hour, enough for the sign-up or sign-in it was
+ * for. Left for days, it filed a claim on whatever listing that browser last
+ * tapped the next time anyone signed in there. (Email confirmation doesn't
+ * need the cookie: sign-up carries the claim in the account's metadata.)
+ */
+export function claimCookieOptions(secure: boolean, claim: PendingClaim) {
+  const maxAge = claim.token ? 60 * 60 * 24 * 7 : 60 * 60;
+  return { httpOnly: true, sameSite: "lax" as const, secure, path: "/", maxAge };
 }
 
 /**
