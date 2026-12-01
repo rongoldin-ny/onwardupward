@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { arrivalFor } from "@/lib/arrival";
 import { currentUser, homeFor } from "@/lib/auth";
-import { COACH_CLAIM_COOKIE } from "@/lib/claims";
+import { COACH_CLAIM_COOKIE, decodeClaim } from "@/lib/claims";
 import { discardCoachDraft, startCoachDraft } from "@/lib/coaches-db";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { recordTermsAcceptance } from "@/lib/terms";
@@ -55,12 +55,12 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!user) return { error: "Something went wrong — try again." };
 
   const cookieStore = await cookies();
-  const claimCoachId = cookieStore.get(COACH_CLAIM_COOKIE)?.value;
+  const claimCookie = cookieStore.get(COACH_CLAIM_COOKIE)?.value;
   const destination = await arrivalFor(user, {
-    claimCoachId,
+    claim: decodeClaim(claimCookie),
     next: String(formData.get("next") ?? ""),
   });
-  if (claimCoachId) cookieStore.delete(COACH_CLAIM_COOKIE);
+  if (claimCookie) cookieStore.delete(COACH_CLAIM_COOKIE);
   redirect(destination);
 }
 
@@ -73,13 +73,20 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (password.length < MIN_PASSWORD) return { error: "Passwords need at least 8 characters." };
 
   const origin = (await headers()).get("origin") ?? "";
+  // A listing they're claiming rides in the account itself as well as the
+  // cookie: the confirmation link may open in another browser, or next week.
+  // Safe to trust only as far as the cookie: claimListing re-checks the token.
+  const claim = decodeClaim((await cookies()).get(COACH_CLAIM_COOKIE)?.value);
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       // full_name is the claim Google sends, so handle_new_user seeds it alike.
-      data: { full_name: name },
+      data: {
+        full_name: name,
+        ...(claim ? { claim_coach_id: claim.coachId, claim_token: claim.token ?? null } : {}),
+      },
       emailRedirectTo: `${origin}/auth/confirm`,
       captchaToken: captchaToken(formData),
     },

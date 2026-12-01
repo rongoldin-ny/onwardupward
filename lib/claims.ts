@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { syncCoachIdentity } from "./coaches-db";
 import type { Profile } from "./db";
 import { emailShell, sendEmail } from "./email";
@@ -19,6 +20,71 @@ import { supabaseAdmin } from "./supabase/server";
  * claim would be lost exactly in the case this flow exists for.
  */
 export const COACH_CLAIM_COOKIE = "pending_coach_claim";
+
+/**
+ * A claim someone is partway through: the listing, plus the invite token
+ * when they came in on a personal invite link (/claim/<id>?t=<token>).
+ */
+export type PendingClaim = { coachId: string; token?: string };
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const TOKEN = /^[0-9a-f]{64}$/;
+
+/** The cookie value: `<coachId>` or `<coachId>.<token>`. */
+export function encodeClaim({ coachId, token }: PendingClaim): string {
+  return token ? `${coachId}.${token}` : coachId;
+}
+
+export function decodeClaim(value: string | null | undefined): PendingClaim | undefined {
+  if (!value) return undefined;
+  const [coachId, token] = value.split(".");
+  if (!UUID.test(coachId)) return undefined;
+  return { coachId, token: token && TOKEN.test(token) ? token : undefined };
+}
+
+/** Coaches open invites days later, on another device: a week, not an hour. */
+export function claimCookieOptions(secure: boolean) {
+  return { httpOnly: true, sameSite: "lax" as const, secure, path: "/", maxAge: 60 * 60 * 24 * 7 };
+}
+
+/**
+ * Invite tokens live in coach_invites (service role only), never on the coach
+ * row, which is sent to browsers. Compared in constant time.
+ */
+export async function inviteTokenValid(coachId: string, token: string | undefined): Promise<boolean> {
+  if (!token || !TOKEN.test(token)) return false;
+  const { data } = await supabaseAdmin()
+    .from("coach_invites")
+    .select("token")
+    .eq("coach_id", coachId)
+    .maybeSingle();
+  if (!data?.token) return false;
+  const a = Buffer.from(data.token);
+  const b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Password sign-ups carry their pending claim in the account's metadata too
+ * (see signUp), because the confirmation link may be opened in another
+ * browser, or after the cookie has gone. Read once on arrival, then cleared.
+ */
+export async function takeClaimFromMetadata(profileId: string): Promise<PendingClaim | undefined> {
+  const admin = supabaseAdmin();
+  const { data } = await admin.auth.admin.getUserById(profileId);
+  const meta = data.user?.user_metadata ?? {};
+  const claim = decodeClaim(
+    typeof meta.claim_coach_id === "string"
+      ? encodeClaim({ coachId: meta.claim_coach_id, token: meta.claim_token })
+      : undefined,
+  );
+  if (meta.claim_coach_id || meta.claim_token) {
+    await admin.auth.admin
+      .updateUserById(profileId, { user_metadata: { claim_coach_id: null, claim_token: null } })
+      .catch(() => {});
+  }
+  return claim;
+}
 
 /**
  * Someone who arrived to claim a listing has already answered the only two
@@ -61,17 +127,31 @@ export function sameEmail(a: string | null, b: string | null): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-export async function claimListing(coachId: string, user: Claimant): Promise<ClaimOutcome> {
+export async function claimListing(
+  coachId: string,
+  user: Claimant,
+  token?: string,
+): Promise<ClaimOutcome> {
   const admin = supabaseAdmin();
   const { data: coach } = await admin.from("coaches").select("*").eq("id", coachId).maybeSingle();
   if (!coach || coach.status !== "unclaimed" || coach.profile_id) return "unavailable";
 
-  if (sameEmail(coach.email, user.email)) {
-    await admin
+  // Either proves it's them: the email already on the listing, or the
+  // personal invite link we sent them.
+  if (sameEmail(coach.email, user.email) || (await inviteTokenValid(coachId, token))) {
+    // Only if it's still unclaimed: two people racing for one listing can't
+    // both win it.
+    const { data: won } = await admin
       .from("coaches")
       .update({ profile_id: user.id, status: "approved" })
-      .eq("id", coachId);
+      .eq("id", coachId)
+      .eq("status", "unclaimed")
+      .is("profile_id", null)
+      .select("id");
+    if (!won?.length) return "unavailable";
     await syncCoachIdentity(user.id);
+    // We invited them (or listed them by hand), so they skip the waitlist.
+    await admin.from("profiles").update({ waitlisted_at: null }).eq("id", user.id);
     // Only one person owns a slot — settle any requests others had open on it.
     await admin
       .from("coach_claims")
@@ -86,8 +166,8 @@ export async function claimListing(coachId: string, user: Claimant): Promise<Cla
         subject: "Your coach listing is now yours on onward/upward",
         html: emailShell(
           `${firstName}, it's official.`,
-          `<p>We matched your email to the listing, so it's now linked to your
-           account. Edit it any time from your profile's Coach card.</p>`,
+          `<p>Your listing is now linked to your account. Edit it any time from
+           your profile's Coach card.</p>`,
           { label: "View your listing", url: "https://onwardupward.io/profile?side=coach" },
         ),
       });

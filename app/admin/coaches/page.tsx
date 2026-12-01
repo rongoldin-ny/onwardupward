@@ -17,10 +17,24 @@ export const metadata = { title: "Coach claims — onward/upward" };
 export default async function AdminCoachesPage() {
   await requireVetter();
   const admin = supabaseAdmin();
-  const [{ data: coaches }, { data: claims }] = await Promise.all([
+  const [{ data: coaches }, { data: claims }, { data: invitesData }] = await Promise.all([
     admin.from("coaches").select("*").order("full_name"),
     admin.from("coach_claims").select("coach_id, status").eq("status", "pending"),
+    admin.from("coach_invites").select("coach_id, token, invited_at"),
   ]);
+  type Invite = { coach_id: string; token: string; invited_at: string | null };
+  const invites = new Map(((invitesData ?? []) as Invite[]).map((i) => [i.coach_id, i]));
+
+  // Listings added since the migration get their invite token here, the
+  // first time anyone looks.
+  const missing = ((coaches ?? []) as CoachRow[]).filter((c) => !invites.has(c.id));
+  if (missing.length) {
+    const { data: created } = await admin
+      .from("coach_invites")
+      .upsert(missing.map((c) => ({ coach_id: c.id })), { onConflict: "coach_id" })
+      .select("coach_id, token, invited_at");
+    for (const i of (created ?? []) as Invite[]) invites.set(i.coach_id, i);
+  }
   const pending = new Set(
     ((claims ?? []) as { coach_id: string }[]).map((c) => c.coach_id),
   );
@@ -48,6 +62,8 @@ export default async function AdminCoachesPage() {
       status: c.status,
       claimedBy: owner ? (owner.name ?? owner.email ?? "Someone") : null,
       hasPendingClaim: pending.has(c.id),
+      inviteToken: invites.get(c.id)?.token ?? null,
+      invitedAt: invites.get(c.id)?.invited_at ?? null,
     };
   });
 
@@ -71,9 +87,9 @@ export default async function AdminCoachesPage() {
             Who has their listing, and who still needs asking.
           </h1>
           <p className="mt-3 hidden max-w-[560px] text-[15px] leading-[1.5] text-secondary md:block">
-            Send a coach their listing link — it shows their card with a claim button on it. The
-            claim link skips straight to sign-up, which is colder but saves a step for someone
-            already signed in.
+            Send each coach their invite link. It opens their own listing, and whatever email they
+            sign up with, the listing becomes theirs and they skip the waitlist. Mark them invited
+            once it&rsquo;s sent.
           </p>
 
           <CoachClaimList rows={rows} />
