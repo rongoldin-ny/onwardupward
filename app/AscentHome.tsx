@@ -8,6 +8,9 @@ import "./ascent.css";
 const MARQUEE =
   "TALENT & COACHES FROM  META  ✦  GOOGLE  ✦  UBER  ✦  DOORDASH  ✦  ANTHROPIC  ✦  SHOPIFY  ✦  PINTEREST  ✦  AMAZON  ✦  SQUARE  ✦ ";
 
+// Company ticker under the hero — hidden for now; flip to true to bring it back.
+const SHOW_MARQUEE = false;
+
 // Social Proof UI — suppressed until the stats are interesting enough to show.
 const SHOW_SOCIAL_PROOF = false;
 
@@ -112,12 +115,14 @@ export default function AscentHome() {
           <div className="scroll-cue">SCROLL TO LEVEL UP ↓</div>
         </header>
 
-        <div className="marquee" aria-hidden="true">
-          <div className="marquee-track">
-            <span>{MARQUEE}</span>
-            <span>{MARQUEE}</span>
+        {SHOW_MARQUEE && (
+          <div className="marquee" aria-hidden="true">
+            <div className="marquee-track">
+              <span>{MARQUEE}</span>
+              <span>{MARQUEE}</span>
+            </div>
           </div>
-        </div>
+        )}
 
         <p className="open-note reveal">
           Currently open to <span className="gold">product managers</span>,{" "}
