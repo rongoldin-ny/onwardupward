@@ -5,7 +5,7 @@ import { requireCandidate } from "@/lib/auth";
 import { coachMissing } from "@/lib/coach-shared";
 import { getCoachByProfileId } from "@/lib/coaches-db";
 import { getMentorshipPosts } from "@/lib/mentorship-posts";
-import { missingRequired, profileCompletionPct } from "@/lib/stats";
+import { missingRequired } from "@/lib/stats";
 import { greeting } from "@/lib/greeting";
 import FlashToast from "@/components/FlashToast";
 import { Card, Eyebrow, Logo, PageFrame } from "@/components/ui";
@@ -24,7 +24,6 @@ export default async function Dashboard({
     getCoachByProfileId(user.id),
   ]);
   const firstName = (user.name ?? "there").split(" ")[0];
-  const completionPct = profileCompletionPct(user, { isCoach: !!mentorListing });
   const missing = missingRequired(user, { isCoach: !!mentorListing });
   const listingMissing = mentorListing ? coachMissing(mentorListing) : [];
 
@@ -95,7 +94,7 @@ export default async function Dashboard({
             </Link>
           )}
 
-          {completionPct < 100 && (
+          {missing.length > 0 && (
             // Solid gold: the one card on home that asks for action. Styled on
             // the link itself (not <Card> + card-hover) — card-hover's tinted
             // hover background would replace the gold fill.
@@ -105,21 +104,13 @@ export default async function Dashboard({
             >
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-[18px] font-black tracking-[-0.02em]">
-                  {completionPct}% complete — finish your profile
+                  Finish your profile
                 </h2>
                 <ArrowRight size={18} strokeWidth={2} className="shrink-0" />
               </div>
               <p className="mt-1.5 text-[13px] font-medium text-on-gold/75">
-                {missing.length > 0
-                  ? `Add ${missing.join(", ")} to make your profile visible.`
-                  : "Add detail to help with matching and discovery."}
+                {`Add ${missing.join(", ")} to make your profile visible.`}
               </p>
-              <div className="mt-3 h-[4px] w-full overflow-hidden rounded-full bg-on-gold/15">
-                <div
-                  className="h-full rounded-full bg-on-gold"
-                  style={{ width: `${completionPct}%` }}
-                />
-              </div>
             </Link>
           )}
 

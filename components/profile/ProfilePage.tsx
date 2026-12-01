@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Link2, Pencil, Sparkles, X } from "lucide-react";
+import { Check, Link2, Pencil, X } from "lucide-react";
 import { submitCoachApplication } from "@/app/actions/coaches";
 import { trackElementClick } from "@/app/actions/engage";
 import { saveProfilePage } from "@/app/actions/profile";
-import { fillProfileWithAI, reenrichProfile } from "@/app/actions/settings";
+import { reenrichProfile } from "@/app/actions/settings";
 import FlashToast from "@/components/FlashToast";
 import { CtaLink, PageFrame } from "@/components/ui";
 import { closeTarget } from "@/lib/route-history";
 import type { CoachMatch } from "@/lib/coach-match";
 import type { CoachReview } from "@/lib/coach-reviews-db";
 import type { Profile } from "@/lib/db";
-import { coachCompletionPct, coachFromForm, coachMissing } from "@/lib/coach-shared";
-import { profileCompletionPct } from "@/lib/profile-required";
+import { coachFromForm, coachMissing } from "@/lib/coach-shared";
 import type { ProfileView } from "@/lib/profile-view";
+import AiFillModal, { type AiFillOutcome } from "./AiFillModal";
 import CoachCard from "./CoachCard";
 import CompletionCard from "./CompletionCard";
 import { EditContext, type TrackedElement, type Viewer } from "./edit-context";
@@ -65,7 +65,7 @@ export default function ProfilePage({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [aiPending, setAiPending] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ver, setVer] = useState(0);
   // What the open form says is still missing, recomputed on every edit so the
@@ -182,18 +182,9 @@ export default function ProfilePage({
   }
 
   // ------------------------------------------------------------- AI fill
-  async function handleAiFill() {
-    if (!formRef.current || aiPending) return;
-    const formData = new FormData(formRef.current);
+  /** The modal's proposal lands in the editor for review; autosave keeps it. */
+  function applyAiFill({ fill: f, portfolioUrl, resumeUrl }: AiFillOutcome) {
     setError(null);
-    setAiPending(true);
-    const result = await fillProfileWithAI(formData);
-    setAiPending(false);
-    if (result.error || !result.fill) {
-      setError(result.error ?? "AI fill came back empty — please try again.");
-      return;
-    }
-    const f = result.fill;
     setV((cur) => {
       const p = cur.raw.profile;
       if (!p) return cur;
@@ -207,6 +198,8 @@ export default function ProfilePage({
         location_city: f.location_city ?? p.location_city,
         bio: f.bio ?? p.bio,
         last_role_text: f.last_role_text ?? p.last_role_text,
+        portfolio_url: portfolioUrl ?? p.portfolio_url,
+        resume_url: resumeUrl ?? p.resume_url,
         // dream_job is deliberately never AI-filled — that one stays theirs.
         brags: f.brags.length > 0 ? f.brags : p.brags,
       };
@@ -231,7 +224,18 @@ export default function ProfilePage({
     });
     playerRef.current?.applyFill(f);
     setVer((n) => n + 1);
-    setToast("Filled from your portfolio ✦ — review and adjust, changes save automatically.");
+    setEditing(true);
+    setSide("player");
+    scheduleSave();
+  }
+
+  /** The modal's last step; the box lives in the open editor, so tick it there. */
+  function applyResumePublic(value: boolean) {
+    const box = formRef.current?.querySelector<HTMLInputElement>('input[name="resume_public"]');
+    if (box) box.checked = value;
+    setV((cur) =>
+      cur.raw.profile ? { ...cur, raw: { ...cur.raw, profile: { ...cur.raw.profile, resume_public: value } } } : cur,
+    );
     scheduleSave();
   }
 
@@ -253,6 +257,9 @@ export default function ProfilePage({
   );
 
   const isOwner = viewer === "owner";
+  // New profiles (no background yet) get "Fill out with AI" up top; anyone
+  // editing can still reach it there.
+  const showAiFill = isOwner && !!v.raw.profile && (editing || !v.raw.profile.bio);
   // Unclaimed coach listings lead with "This you? Claim your profile" (in
   // CoachCard), so the generic sign-up buttons step aside.
   const claimable = v.coach?.status === "unclaimed";
@@ -260,15 +267,10 @@ export default function ProfilePage({
   // Visitors only get the Profile/Coach tabs when there's a live coach listing
   // to show. Owners always see both — their Coach side invites them to start.
   const showCoachSide = isOwner || v.coach?.status === "approved";
-  // Each side is nagged about its own required fields, on its own tab: the
-  // Profile side's identity, the listing's practice. A red dot on the other
-  // tab is how the owner finds out there's something over there.
+  // What each side still needs, shown on its own tab's card. No dots on the
+  // tabs themselves: they read as errors on a profile that's just new.
   const profileMissing = v.missingRequired;
   const listingMissing = liveListingMissing ?? (v.coach ? coachMissing(v.coach) : []);
-  const needsAttention = {
-    player: profileMissing.length > 0,
-    coach: listingMissing.length > 0,
-  };
 
   // The card belongs to its side, so it rides inside the flip face rather
   // than under the whole scene: the two faces share one grid cell sized to the
@@ -277,7 +279,6 @@ export default function ProfilePage({
   // reminder, and a reminder below a screenful of content is a footnote.
   const profileCard = isOwner && !editing && v.raw.profile && (
     <CompletionCard
-      pct={profileCompletionPct(v.raw.profile, { isCoach: !!v.coach })}
       heading="A few things left before your profile goes live"
       missing={profileMissing.map((m) => m.charAt(0).toUpperCase() + m.slice(1))}
       ctaLabel="Finish your profile"
@@ -287,7 +288,6 @@ export default function ProfilePage({
   );
   const listingCard = isOwner && !editing && v.coach && (
     <CompletionCard
-      pct={coachCompletionPct(v.coach)}
       heading="A few things left before members can be matched to you"
       missing={listingMissing}
       ctaLabel="Finish your listing"
@@ -309,7 +309,6 @@ export default function ProfilePage({
     <FlipCard
       side={side}
       onSide={setSide}
-      needsAttention={isOwner ? needsAttention : undefined}
       front={player}
       back={
         <>
@@ -408,24 +407,6 @@ export default function ProfilePage({
                   </span>
                 </div>
                 <div className="flex w-full gap-2 md:w-auto md:gap-3">
-                  {editing && (
-                    <button
-                      type="button"
-                      onClick={handleAiFill}
-                      disabled={aiPending}
-                      className={`${actionClass} border border-gold-border text-gold disabled:opacity-60`}
-                    >
-                      <Sparkles size={15} strokeWidth={1.75} />
-                      {aiPending ? (
-                        <>
-                          <span className="md:hidden">Reading…</span>
-                          <span className="hidden md:inline">Reading your portfolio…</span>
-                        </>
-                      ) : (
-                        "Fill with AI"
-                      )}
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={share}
@@ -478,7 +459,7 @@ export default function ProfilePage({
 
           <EditContext.Provider value={{ editing: isOwner && editing, viewer, scheduleSave, track }}>
             <main className="mt-4 lg:mt-6 lg:grid lg:grid-cols-[300px_1fr] lg:items-start lg:gap-12">
-              <IdentityPanel view={v} ver={ver} />
+              <IdentityPanel view={v} ver={ver} onAiFill={showAiFill ? () => setAiOpen(true) : undefined} />
               <div className="mt-9 lg:mt-0">{card}</div>
             </main>
           </EditContext.Provider>
@@ -491,6 +472,18 @@ export default function ProfilePage({
             </footer>
           )}
         </form>
+
+        {isOwner && v.raw.profile && (
+          <AiFillModal
+            open={aiOpen}
+            onClose={() => setAiOpen(false)}
+            initialUrl={v.raw.profile.portfolio_url ?? v.raw.profile.website_url ?? ""}
+            hasResume={!!v.raw.profile.resume_url}
+            resumePublic={v.raw.profile.resume_public}
+            onFilled={applyAiFill}
+            onResumePublic={applyResumePublic}
+          />
+        )}
 
         <div
           className={`fixed top-6 left-1/2 z-30 w-[calc(100%-48px)] max-w-[382px] -translate-x-1/2 rounded-full border border-gold-border bg-surface-2 px-6 py-4 text-center text-[15px] font-medium text-cream transition-opacity duration-300 ${

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, Star } from "lucide-react";
 import { claimCoach } from "@/app/actions/claims";
 import CoachBookLink from "@/components/CoachBookLink";
 import CoachRequestForm from "@/components/CoachRequestForm";
@@ -27,7 +27,7 @@ import type { CoachMatch } from "@/lib/coach-match";
 import type { CoachReview } from "@/lib/coach-reviews-db";
 import type { ProfileView } from "@/lib/profile-view";
 import { labelForSpecialty } from "@/lib/taxonomy";
-import { CardSection as Section, useEdit, type Viewer } from "./edit-context";
+import { CardSection as Section, Labeled, useEdit, type Viewer } from "./edit-context";
 import CoachReviews from "./CoachReviews";
 
 /** The back of the card — coaching attributes. */
@@ -74,7 +74,10 @@ export default function CoachCard({
     };
   }, [topMatch]);
 
-  const shell = "overflow-hidden rounded-[24px] border border-border-1 bg-surface-2 p-6";
+  // Darker while editing, so the fields (surface-2) stand out from the card.
+  const shell = `overflow-hidden rounded-[24px] border border-border-1 p-6 ${
+    editing ? "bg-page" : "bg-surface-2"
+  }`;
 
   if (!coach && !coachingEnabled) {
     return (
@@ -121,38 +124,46 @@ export default function CoachCard({
 
   return (
     <div className={shell}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          {editing ? (
-            <>
-              <TextField
-                name="title"
-                placeholder={autoSubtitle || "Your coaching"}
-                defaultValue={coach?.title ?? ""}
-                className="!h-auto !py-2.5 text-[18px] font-black tracking-[-0.02em]"
-              />
-              <p className="mt-2 px-1 text-[12px] text-muted">Your headline.</p>
-            </>
-          ) : (
-            <h2 className="text-[22px] leading-[1.15] font-black tracking-[-0.02em] text-cream">
+      {(() => {
+        const badge = (
+          <span
+            className={`eyebrow shrink-0 rounded-full border px-3 py-1.5 ${
+              approved ? "border-success/35 text-success" : "border-border-2 text-muted"
+            }`}
+          >
+            {isDraft
+              ? "Draft"
+              : status === "pending"
+                ? "Under review"
+                : approved
+                  ? "Claimed"
+                  : "Unclaimed"}
+          </span>
+        );
+        // Editing: practice first, then the headline under it. The practice
+        // starts as their own name, which is what most solo coaches trade
+        // under. The badge rides on the label line so the field keeps its width.
+        return editing ? (
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-4">
+              <p className="eyebrow text-secondary">Practice or company name</p>
+              {badge}
+            </div>
+            <TextField
+              name="company"
+              placeholder="Practice or company name"
+              defaultValue={coach?.company || view.name || ""}
+            />
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="min-w-0 flex-1 text-[22px] leading-[1.15] font-black tracking-[-0.02em] text-cream">
               {subtitle || `Coaching with ${view.firstName}`}
             </h2>
-          )}
-        </div>
-        <span
-          className={`eyebrow shrink-0 rounded-full border px-3 py-1.5 ${
-            approved ? "border-success/35 text-success" : "border-border-2 text-muted"
-          }`}
-        >
-          {isDraft
-            ? "Draft"
-            : status === "pending"
-              ? "Under review"
-              : approved
-                ? "Claimed"
-                : "Unclaimed"}
-        </span>
-      </div>
+            {badge}
+          </div>
+        );
+      })()}
 
       {!editing && status === "unclaimed" && viewer !== "owner" && (
         <p className="mt-2 text-[12.5px] leading-[1.5] text-muted">
@@ -161,12 +172,14 @@ export default function CoachCard({
       )}
 
       {editing && (
-        <div className="mt-3">
-          <TextField
-            name="company"
-            placeholder="Company or practice (optional)"
-            defaultValue={coach?.company ?? ""}
-          />
+        <div className="mt-5">
+          <Labeled label="Your headline">
+            <TextField
+              name="title"
+              placeholder="e.g. Design leadership coach"
+              defaultValue={coach?.title ?? ""}
+            />
+          </Labeled>
         </div>
       )}
 
@@ -196,7 +209,12 @@ export default function CoachCard({
       <div className="mt-6 space-y-6">
         {editing ? (
           <>
-            <Section title="Booking or contact link">
+            <Section
+              title="Booking or contact link"
+              pill={
+                <Star size={13} strokeWidth={0} fill="currentColor" className="text-gold" aria-label="Key field" />
+              }
+            >
               <div className="space-y-3">
                 <TextField
                   name="booking_url"
@@ -443,7 +461,7 @@ function PricingCheck({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-[16px] border border-border-1 bg-surface-1 p-4">
+    <label className="flex cursor-pointer items-start gap-3 px-1">
       <input
         type="checkbox"
         name={name}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { COUNTRIES, SelectField, TextArea, TextField } from "@/components/fields";
 import MemberContactForm from "@/components/MemberContactForm";
 import type { ProfileView } from "@/lib/profile-view";
@@ -10,7 +10,16 @@ import { Labeled, RequiredPill, useEdit } from "./edit-context";
 import PhotoField from "./PhotoField";
 
 /** Left panel: the basics every profile shares, required-first. */
-export default function IdentityPanel({ view, ver }: { view: ProfileView; ver: number }) {
+export default function IdentityPanel({
+  view,
+  ver,
+  onAiFill,
+}: {
+  view: ProfileView;
+  ver: number;
+  /** Owner-only: opens "Fill out with AI". Left out once it doesn't apply. */
+  onAiFill?: () => void;
+}) {
   const { editing, viewer, track } = useEdit();
   const [expanded, setExpanded] = useState(false);
   const p = view.raw.profile;
@@ -21,6 +30,23 @@ export default function IdentityPanel({ view, ver }: { view: ProfileView; ver: n
 
   return (
     <div className="flex flex-col items-center text-center lg:sticky lg:top-2 lg:items-start lg:text-left">
+      {onAiFill && (
+        <button
+          type="button"
+          onClick={onAiFill}
+          className="mb-7 flex w-full items-center gap-3 rounded-[20px] border border-gold-border bg-gold-tint p-4 text-left"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-border text-gold">
+            <Sparkles size={16} strokeWidth={1.75} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[15px] font-bold text-gold">Fill out with AI</span>
+            <span className="block text-[12.5px] leading-[1.4] text-secondary">
+              From your website, portfolio or résumé
+            </span>
+          </span>
+        </button>
+      )}
       <PhotoField
         id={view.id}
         current={view.photoUrl}
@@ -78,8 +104,8 @@ export default function IdentityPanel({ view, ver }: { view: ProfileView; ver: n
               />
               <TextField
                 name="portfolio_url"
-                placeholder="Portfolio URL"
-                defaultValue={p.portfolio_url ?? ""}
+                placeholder="Personal website / portfolio"
+                defaultValue={p.portfolio_url ?? p.website_url ?? ""}
               />
               <div>
                 <TextField
@@ -91,11 +117,6 @@ export default function IdentityPanel({ view, ver }: { view: ProfileView; ver: n
                   Only coaches on onward/upward can see your portfolio password, so they can open your work.
                 </p>
               </div>
-              <TextField
-                name="website_url"
-                placeholder="Website"
-                defaultValue={p.website_url ?? ""}
-              />
               {/* A link, not a pill: an upload isn't a field with a value,
                   and dressing it as one made the empty state read as
                   placeholder text in a form the user hadn't filled in. */}

@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pencil, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { coachMissing } from "@/lib/coach-shared";
 import { getCoachByProfileId } from "@/lib/coaches-db";
 import { coachAnalytics } from "@/lib/coach-analytics";
 import { signOut } from "@/app/actions/auth";
-import CoachAnalyticsTiles from "@/components/CoachAnalyticsTiles";
+import CoachAnalyticsTiles, { BookingLinkNudge } from "@/components/CoachAnalyticsTiles";
 import FlashToast from "@/components/FlashToast";
-import { CtaLink, Eyebrow, Logo, PageFrame } from "@/components/ui";
+import { Card, Eyebrow, Logo, PageFrame } from "@/components/ui";
 
 export const metadata = { title: "Coach — onward/upward" };
 
-/** Coach home: listing status and analytics; editing lives on the profile. */
+/**
+ * Coach home: what to do next on one side, how the listing is doing on the
+ * other (stacked on mobile, actions first). Editing lives on the profile.
+ */
 export default async function CoachHubPage({
   searchParams,
 }: {
@@ -28,11 +31,12 @@ export default async function CoachHubPage({
   const missing = coachMissing(listing);
 
   return (
-    <PageFrame size="narrow">
-      <div className="flex flex-1 flex-col px-7 pt-8 pb-10">
+    <PageFrame size="wide">
+      <div className="flex flex-1 flex-col px-7 pt-8 pb-10 lg:px-10">
         <header className="flex items-center justify-between">
           <span className="md:hidden"><Logo full /></span>
-          <form action={signOut} className="ml-auto">
+          {/* Mobile signs out from the site menu, whose button sits here. */}
+          <form action={signOut} className="ml-auto hidden md:block">
             <button type="submit" className="text-[13px] text-muted">
               Sign out
             </button>
@@ -62,37 +66,69 @@ export default async function CoachHubPage({
                 : "Members can find you in the coaches directory and book sessions through your link. Edits on your profile go live immediately."}
           </p>
 
-          {/* The one thing to do next, above the numbers: a listing missing
-              these is a listing members can't be matched to. */}
-          {missing.length > 0 && (
-            <Link
-              href="/profile?side=coach"
-              className="gold-gradient cta-glow mt-8 block rounded-[20px] p-5 text-on-gold"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[18px] font-black tracking-[-0.02em]">
-                  Complete your coaching profile
-                </h2>
-                <ArrowRight size={18} strokeWidth={2} className="shrink-0" />
+          <div className="mt-9 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+            <section>
+              <Eyebrow>Next steps</Eyebrow>
+              <div className="mt-4 space-y-3">
+                {/* The one thing to do first: a listing missing these is a
+                    listing members can't be matched to. */}
+                {missing.length > 0 && (
+                  <Link
+                    href="/profile?side=coach"
+                    className="gold-gradient cta-glow block rounded-[20px] p-5 text-on-gold"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-[18px] font-black tracking-[-0.02em]">
+                        Complete your coaching profile
+                      </h2>
+                      <ArrowRight size={18} strokeWidth={2} className="shrink-0" />
+                    </div>
+                    <p className="mt-1.5 text-[13px] font-medium text-on-gold/75">
+                      {`Add ${missing.map((m) => m.toLowerCase()).join(", ")} so members can be matched to you.`}
+                    </p>
+                  </Link>
+                )}
+                {!listing.booking_url && <BookingLinkNudge />}
+                <ActionRow href="/profile?side=coach" icon={<Pencil size={16} strokeWidth={1.75} />}>
+                  Edit your profile
+                </ActionRow>
+                <ActionRow href="/coaches" icon={<Search size={16} strokeWidth={1.75} />}>
+                  Browse the coach directory
+                </ActionRow>
               </div>
-              <p className="mt-1.5 text-[13px] font-medium text-on-gold/75">
-                {`Add ${missing.map((m) => m.toLowerCase()).join(", ")} so members can be matched to you.`}
-              </p>
-            </Link>
-          )}
+            </section>
 
-          <div className="mt-8">
-            <CoachAnalyticsTiles analytics={analytics} />
-          </div>
-
-          <div className="mt-9 space-y-3">
-            <CtaLink href="/profile?side=coach">Edit your profile</CtaLink>
-            <CtaLink href="/coaches" variant="secondary">
-              Browse the coach directory
-            </CtaLink>
+            <section className="mt-10 lg:mt-0">
+              <Eyebrow>Your stats</Eyebrow>
+              <div className="mt-4">
+                <CoachAnalyticsTiles analytics={analytics} />
+              </div>
+            </section>
           </div>
         </main>
       </div>
     </PageFrame>
+  );
+}
+
+function ActionRow({
+  href,
+  icon,
+  children,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className="block">
+      <Card className="card-hover flex items-center gap-3 p-5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-border text-gold">
+          {icon}
+        </span>
+        <span className="flex-1 text-[15px] font-bold text-cream">{children}</span>
+        <ArrowRight size={18} strokeWidth={1.5} className="shrink-0 text-gold" />
+      </Card>
+    </Link>
   );
 }

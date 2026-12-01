@@ -35,15 +35,18 @@ export async function saveProfilePage(formData: FormData): Promise<SaveProfileRe
   await saveWork(formData);
   await saveReferences(formData);
 
-  const websiteRaw = String(formData.get("website_url") ?? "").trim();
-  const website = websiteRaw ? normalizeUrl(websiteRaw) : null;
-  if (websiteRaw && !website) return { error: "That website URL doesn't look right." };
-
   const patch: Partial<Profile> = {
-    website_url: website,
     resume_public: formData.get("resume_public") === "on",
     contact_preference: "email",
   };
+  // The editor folded "Website" into "Personal website / portfolio", so a
+  // form without the field leaves any older website_url as it was.
+  if (formData.has("website_url")) {
+    const websiteRaw = String(formData.get("website_url") ?? "").trim();
+    const website = websiteRaw ? normalizeUrl(websiteRaw) : null;
+    if (websiteRaw && !website) return { error: "That website URL doesn't look right." };
+    patch.website_url = website;
+  }
   // An unchecked box sends nothing, so absence has to mean "this form didn't
   // ask" rather than "off" — otherwise a save from any view without the
   // checkbox would quietly revoke what they set in Settings.
