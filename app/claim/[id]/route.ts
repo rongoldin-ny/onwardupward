@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { arrivalFor } from "@/lib/arrival";
+import { isOperator } from "@/lib/auth";
 import {
   claimCookieOptions,
   COACH_CLAIM_COOKIE,
@@ -44,6 +45,11 @@ export async function GET(
   } = await supabase.auth.getUser();
   if (user) {
     const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+    // Operators open invite links to check them: show the listing as the
+    // coach would see it, and claim nothing.
+    if (data && isOperator(data as Profile)) {
+      return NextResponse.redirect(new URL(`/coaches/${id}?invite=1`, origin));
+    }
     if (data) {
       const destination = await arrivalFor(data as Profile, { claim });
       const response = NextResponse.redirect(new URL(destination, origin));

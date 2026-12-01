@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "crypto";
+import { isOperator } from "./auth";
 import { syncCoachIdentity } from "./coaches-db";
 import type { Profile } from "./db";
 import { emailShell, sendEmail } from "./email";
@@ -145,6 +146,17 @@ export async function claimListing(
   const admin = supabaseAdmin();
   const { data: coach } = await admin.from("coaches").select("*").eq("id", coachId).maybeSingle();
   if (!coach || coach.status !== "unclaimed" || coach.profile_id) return "unavailable";
+
+  // A listing goes to the coach it was made for, never to whoever happens to
+  // open their link while signed in. Operators open invite links to check
+  // them, and an account that already runs a listing isn't that coach either:
+  // both used to take the listing over and copy their own name and photo onto it.
+  const [{ data: claimant }, { count: owned }] = await Promise.all([
+    admin.from("profiles").select("role, email").eq("id", user.id).maybeSingle(),
+    admin.from("coaches").select("id", { count: "exact", head: true }).eq("profile_id", user.id),
+  ]);
+  if (claimant && isOperator(claimant as Pick<Profile, "role" | "email">)) return "unavailable";
+  if ((owned ?? 0) > 0) return "unavailable";
 
   // Either proves it's them: the email already on the listing, or the
   // personal invite link we sent them.
