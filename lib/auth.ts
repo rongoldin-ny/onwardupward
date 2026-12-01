@@ -49,7 +49,7 @@ export function onWaitlist(user: Profile): boolean {
 }
 
 /** Admins and the vetting account: never held at the waitlist or the wizard. */
-function isOperator(user: Profile): boolean {
+export function isOperator(user: Pick<Profile, "role" | "email">): boolean {
   return user.role === "admin" || (user.email ?? "").toLowerCase() === "r@rongoldin.com";
 }
 
