@@ -87,6 +87,23 @@
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7), 0 0 60px rgba(232, 201, 135, 0.08);
 }
 
+/* Today's reading: the article behind, its card in front, bottom left. */
+.fc .fc-stack-reads .fc-shot-back { margin-left: auto; }
+.fc .fc-read-card {
+  position: absolute; left: 0; bottom: 0; width: 72%;
+  padding: clamp(14px, 2vw, 22px) clamp(16px, 2.2vw, 24px);
+  border: 1px solid var(--a-border2); border-radius: clamp(14px, 1.8vw, 22px);
+  background: #232220;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(232, 201, 135, 0.08);
+}
+.fc .fc-read-card p { margin: 0; color: var(--a-secondary); }
+.fc .fc-read-card .fc-read-title {
+  font-weight: 800; font-size: clamp(13px, 1.4vw, 17px); line-height: 1.3;
+  letter-spacing: -0.01em; color: var(--a-text);
+}
+.fc .fc-read-card .fc-read-meta { margin-top: 8px; font-size: clamp(12px, 1.1vw, 14px); }
+.fc .fc-read-card .fc-read-source { margin-top: 4px; font-size: clamp(11px, 0.95vw, 12px); color: var(--a-muted); }
+
 .fc .cta { min-height: 70svh; border-top: 1px solid var(--a-border1); }
 .fc .cta h2 { font-size: clamp(44px, 7vw, 96px); }
 
@@ -97,4 +114,5 @@
   .fc .fc-shot { border-radius: 12px; }
   .fc .fc-shot-back, .fc .fc-shot-front { width: 88%; }
   .fc .fc-stack:not(.fc-stack-single) { padding-bottom: 22%; }
+  .fc .fc-read-card { width: 86%; }
 }

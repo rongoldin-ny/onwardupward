@@ -5,6 +5,7 @@ import { Logo } from "@/components/ui";
 import frank from "@/public/for-coaches/frank.jpg";
 import ron from "@/public/for-coaches/ron.jpg";
 import karim from "@/public/for-coaches/karim.jpg";
+import article from "@/public/for-coaches/article.jpg";
 import "../ascent.css";
 import "./for-coaches.css";
 
@@ -102,6 +103,29 @@ export default async function ForCoachesPage() {
             <figure className="fc-shot">
               <Image src={karim} alt="A member's profile: where they hope to grow, industries, companies and their last role" sizes="(min-width: 1024px) 620px, 90vw" placeholder="blur" />
             </figure>
+          </div>
+        </section>
+
+        <section className="fc-feature">
+          <div className="fc-copy">
+            <div className="level-tag">03 — Today&rsquo;s reading</div>
+            <h2>Grow your readership.</h2>
+            <p>
+              We pull in articles from the publications you choose to share, like your Substack, so
+              more people read your work and your influence in your industry grows.
+            </p>
+          </div>
+          <div className="fc-stack fc-stack-reads">
+            <figure className="fc-shot fc-shot-back">
+              <Image src={article} alt="A coach's newsletter article: Of course you can measure design quality, by Peter Merholz" sizes="(min-width: 1024px) 560px, 90vw" placeholder="blur" />
+            </figure>
+            {/* The card as it appears in Today's reading, drawn rather than
+                screenshotted so it stays crisp on this page's background. */}
+            <div className="fc-read-card" aria-hidden="true">
+              <p className="fc-read-title">Of course you can measure design quality</p>
+              <p className="fc-read-meta">Peter Merholz · Nov 30, 2026</p>
+              <p className="fc-read-source">Peter Merholz · Substack</p>
+            </div>
           </div>
         </section>
 
