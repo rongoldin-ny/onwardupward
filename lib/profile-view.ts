@@ -71,7 +71,11 @@ export function profileUrls(
   const out: ProfileUrl[] = [];
   if (p.linkedin_url) out.push({ label: "LinkedIn", href: p.linkedin_url });
   if (p.portfolio_url) out.push({ label: "Portfolio", href: p.portfolio_url });
-  if (p.website_url) out.push({ label: "Website", href: p.website_url });
+  // The editor's one "Personal website / portfolio" field starts from an older
+  // website_url when there's no portfolio, so the two can end up the same.
+  if (p.website_url && p.website_url !== p.portfolio_url) {
+    out.push({ label: "Website", href: p.website_url });
+  }
   if (
     p.resume_url &&
     (opts.canSeePrivateResume || (p.resume_public && opts.canSeePublicResume))

@@ -145,7 +145,12 @@ export default function PlayerCard({
     player.portfolioImages.length === 0;
 
   return (
-    <div className="overflow-hidden rounded-[24px] border border-border-1 bg-surface-2 p-6">
+    // Darker while editing, so the fields (surface-2) stand out from the card.
+    <div
+      className={`overflow-hidden rounded-[24px] border border-border-1 p-6 ${
+        editing ? "bg-page" : "bg-surface-2"
+      }`}
+    >
       <div className="flex items-start justify-between gap-4">
         {/* min-w-0 flex-1 so the Role & Level selects span the card like every other field. */}
         <div className="min-w-0 flex-1">

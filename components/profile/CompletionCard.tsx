@@ -10,14 +10,12 @@ import { Pencil } from "lucide-react";
  * Hidden once nothing is missing.
  */
 export default function CompletionCard({
-  pct,
   heading,
   missing,
   ctaLabel,
   ctaLabelShort,
   onEdit,
 }: {
-  pct: number;
   heading: string;
   missing: string[];
   ctaLabel: string;
@@ -31,13 +29,9 @@ export default function CompletionCard({
     <section className="mb-5 rounded-[20px] border border-gold-border bg-gold-tint p-5 lg:mb-6 lg:p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <p className="eyebrow text-gold">{pct}% complete</p>
-          <h2 className="mt-2 text-[18px] leading-[1.2] font-black tracking-[-0.02em] text-cream">
+          <h2 className="text-[18px] leading-[1.2] font-black tracking-[-0.02em] text-cream">
             {heading}
           </h2>
-          <div className="mt-2.5 h-[4px] w-full max-w-[420px] overflow-hidden rounded-full bg-border-1">
-            <div className="gold-gradient h-full rounded-full" style={{ width: `${pct}%` }} />
-          </div>
         </div>
         <button
           type="button"

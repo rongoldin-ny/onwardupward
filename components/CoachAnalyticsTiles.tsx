@@ -65,25 +65,30 @@ export default function CoachAnalyticsTiles({
         valueAllTime={analytics.requestsAllTime}
       />
 
-      {!bookingUrl && (
-        <Link href="/profile?side=coach" className="block">
-          <Card className="flex items-center justify-between gap-4 border-gold-active p-5">
-            <div className="flex items-start gap-3">
-              <TriangleAlert size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-gold" />
-              <div>
-                <p className="text-[15px] font-bold text-cream">
-                  You don&apos;t have a booking link set up.
-                </p>
-                <p className="mt-1 text-[13px] leading-[1.5] text-secondary">
-                  Members can still message you through the platform. Adding a link lets
-                  them book time with you directly instead.
-                </p>
-              </div>
-            </div>
-            <ArrowRight size={18} strokeWidth={1.5} className="shrink-0 text-gold" />
-          </Card>
-        </Link>
-      )}
+      {/* Only when the caller says what the link is: leaving it out used to
+          read as "no link" and nag coaches who had one. */}
+      {bookingUrl !== undefined && !bookingUrl && <BookingLinkNudge />}
     </div>
+  );
+}
+
+/** Nudge for a listing without a booking or contact link. */
+export function BookingLinkNudge() {
+  return (
+    <Link href="/profile?side=coach" className="block">
+      <Card className="card-hover flex items-center justify-between gap-4 border-gold-active p-5">
+        <div className="flex items-start gap-3">
+          <TriangleAlert size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-gold" />
+          <div>
+            <p className="text-[15px] font-bold text-cream">Add a booking link</p>
+            <p className="mt-1 text-[13px] leading-[1.5] text-secondary">
+              Members can still message you through the platform. A link lets them book time
+              with you directly.
+            </p>
+          </div>
+        </div>
+        <ArrowRight size={18} strokeWidth={1.5} className="shrink-0 text-gold" />
+      </Card>
+    </Link>
   );
 }

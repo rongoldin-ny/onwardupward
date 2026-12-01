@@ -7,7 +7,7 @@ import { aiFillFromSources, type AiFillResult } from "@/lib/ai-fill";
 import { triggerEnrichment } from "@/lib/enrich";
 import { normalizeUrl } from "@/lib/extract";
 import { resumeTextFromBytes, resumeTextFromUrl } from "@/lib/resume";
-import { saveImageFromUrl } from "@/lib/uploads";
+import { saveImageFromUrl, saveResume } from "@/lib/uploads";
 
 /** Deferred enrichment kick for autosaved edits — called when editing settles. */
 export async function reenrichProfile(): Promise<void> {
@@ -19,19 +19,21 @@ export async function reenrichProfile(): Promise<void> {
 const AI_FILL_UNLIMITED = new Set(["r@rongoldin.com"]);
 
 /**
- * "Fill with AI" on the settings profile editor. Reads the candidate's
- * portfolio (unlocking with their password when set) and LinkedIn, asks
- * Claude to propose values for every profile field, and returns the proposal
- * for review — nothing persists until the user hits Save. Usage is logged as
- * an analytics event via the admin client, which is also how the once-per-user
- * cap is enforced (events can't be deleted by users, so the cap sticks).
+ * "Fill out with AI" on the profile editor. Takes the person's website or
+ * portfolio and/or a résumé PDF (from the modal), keeps both on the profile,
+ * then reads them (plus LinkedIn when it's on file) and asks Claude to propose
+ * values for every profile field. The proposal comes back for review; the
+ * editor's autosave is what persists it. Usage is logged as an analytics event
+ * via the admin client, which is also how the once-per-user cap is enforced
+ * (events can't be deleted by users, so the cap sticks).
  */
 export async function fillProfileWithAI(formData: FormData): Promise<{
   fill?: AiFillResult;
+  portfolioUrl?: string | null;
+  resumeUrl?: string | null;
   error?: string;
 }> {
   const user = await requireUser();
-  if (user.role !== "candidate") return { error: "AI fill is for candidate profiles." };
 
   const admin = supabaseAdmin();
   if (!AI_FILL_UNLIMITED.has((user.email ?? "").toLowerCase())) {
@@ -46,21 +48,42 @@ export async function fillProfileWithAI(formData: FormData): Promise<{
     }
   }
 
-  const linkedinRaw = String(formData.get("linkedin_url") ?? "").trim();
   const portfolioRaw = String(formData.get("portfolio_url") ?? "").trim();
-  const password = String(formData.get("portfolio_password") ?? "").trim() || null;
-  const linkedin = linkedinRaw ? normalizeUrl(linkedinRaw) : null;
-  const portfolio = portfolioRaw ? normalizeUrl(portfolioRaw) : null;
-  if (!portfolio && !linkedin) {
-    return { error: "Add your portfolio URL (or LinkedIn) above first, then try again." };
+  const portfolio = portfolioRaw ? normalizeUrl(portfolioRaw) : user.portfolio_url;
+  if (portfolioRaw && !portfolio) return { error: "That website link doesn't look right." };
+  const linkedin = user.linkedin_url ? normalizeUrl(user.linkedin_url) : null;
+
+  // A new résumé is kept on the profile as well as read, so "make it
+  // available to coaches" has something to share.
+  const resume = formData.get("resume");
+  let resumeUrl = user.resume_url;
+  let resumeText: string | null = null;
+  if (resume instanceof File && resume.size > 0) {
+    if (resume.type !== "application/pdf") return { error: "The résumé needs to be a PDF." };
+    const bytes = await resume.arrayBuffer();
+    resumeUrl = (await saveResume(resume, user.id)) ?? resumeUrl;
+    resumeText = await resumeTextFromBytes(bytes);
+  } else if (user.resume_url) {
+    resumeText = await resumeTextFromUrl(user.resume_url);
+  }
+
+  if (!portfolio && !linkedin && !resumeText) {
+    return { error: "Add your website or portfolio, or upload your résumé." };
+  }
+
+  const patch: { portfolio_url?: string | null; resume_url?: string | null } = {};
+  if (portfolio !== user.portfolio_url) patch.portfolio_url = portfolio;
+  if (resumeUrl !== user.resume_url) patch.resume_url = resumeUrl;
+  if (Object.keys(patch).length > 0) {
+    await admin.from("profiles").update(patch).eq("id", user.id);
   }
 
   try {
     const result = await aiFillFromSources({
       linkedinUrl: linkedin,
       portfolioUrl: portfolio,
-      portfolioPassword: password ?? user.portfolio_password,
-      resumeText: user.resume_url ? await resumeTextFromUrl(user.resume_url) : null,
+      portfolioPassword: user.portfolio_password,
+      resumeText,
     });
     if (result.fill) {
       // Count the use only on success — a bad URL or gated site shouldn't
@@ -78,7 +101,7 @@ export async function fillProfileWithAI(formData: FormData): Promise<{
         }
       }
     }
-    return result;
+    return { ...result, portfolioUrl: portfolio, resumeUrl };
   } catch (e) {
     console.error("AI fill failed:", e);
     return { error: "AI fill hit a snag — please try again in a minute." };
