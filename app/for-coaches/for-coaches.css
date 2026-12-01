@@ -80,17 +80,22 @@
 
 /* Two coach profiles overlapping: Frank behind, up and left; Ron in front. */
 .fc .fc-stack { position: relative; }
-.fc .fc-stack:not(.fc-stack-single) { padding: 0 0 14% 0; }
+.fc .fc-stack:not(.fc-stack-single):not(.fc-stack-reads) { padding: 0 0 14% 0; }
 .fc .fc-shot-back { width: 82%; opacity: 0.8; }
 .fc .fc-shot-front {
   position: absolute; right: 0; bottom: 0; width: 82%;
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7), 0 0 60px rgba(232, 201, 135, 0.08);
 }
 
-/* Today's reading: the article behind, its card in front, bottom left. */
+/* Today's reading: the article behind, its card in front, bottom left.
+   The card hangs off the article's bottom edge (translateY) rather than the
+   stack's, so it overlaps the article at every width; a fixed-height card
+   pinned to a padded stack only overlapped on phones. */
+.fc .fc-stack.fc-stack-reads { padding-bottom: 0; margin-bottom: clamp(56px, 6vw, 84px); }
 .fc .fc-stack-reads .fc-shot-back { margin-left: auto; }
 .fc .fc-read-card {
   position: absolute; left: 0; bottom: 0; width: 72%;
+  transform: translateY(45%);
   padding: clamp(14px, 2vw, 22px) clamp(16px, 2.2vw, 24px);
   border: 1px solid var(--a-border2); border-radius: clamp(14px, 1.8vw, 22px);
   background: #232220;
@@ -113,6 +118,6 @@
   .fc .fc-nav-join { display: none; }
   .fc .fc-shot { border-radius: 12px; }
   .fc .fc-shot-back, .fc .fc-shot-front { width: 88%; }
-  .fc .fc-stack:not(.fc-stack-single) { padding-bottom: 22%; }
+  .fc .fc-stack:not(.fc-stack-single):not(.fc-stack-reads) { padding-bottom: 22%; }
   .fc .fc-read-card { width: 86%; }
 }
