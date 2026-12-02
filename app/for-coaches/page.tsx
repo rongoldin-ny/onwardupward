@@ -111,8 +111,8 @@ export default async function ForCoachesPage() {
             <div className="level-tag">03 — Today&rsquo;s reading</div>
             <h2>Grow your readership.</h2>
             <p>
-              We pull in articles from the publications you choose to share, like your Substack, so
-              more people read your work and your influence in your industry grows.
+              We pull in articles from the publications you choose to share, so more people read
+              your work and your influence in your industry grows.
             </p>
           </div>
           <div className="fc-stack fc-stack-reads">
