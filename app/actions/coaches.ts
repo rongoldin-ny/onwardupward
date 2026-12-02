@@ -13,7 +13,7 @@ import { getCoachByProfileId, TARGET_MENTEE_OPTIONS } from "@/lib/coaches-db";
 import { emailShell, sendEmail } from "@/lib/email";
 import { normalizeUrl } from "@/lib/extract";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { ROLE_TYPES } from "@/lib/taxonomy";
+import { COACH_SPECIALTIES } from "@/lib/taxonomy";
 import { requireVetter } from "@/lib/vetting";
 import { LET_IN } from "@/lib/let-in";
 
@@ -68,11 +68,13 @@ export async function saveCoachAttributes(
     .getAll("target_mentees")
     .map(String)
     .filter((m) => (TARGET_MENTEE_OPTIONS as readonly string[]).includes(m));
-  const roleTypeValues = ROLE_TYPES.map((r) => r.value) as readonly string[];
+  // Every chip the picker offers, not just the member role types — checking
+  // against ROLE_TYPES alone silently dropped "Executive" on save.
+  const specialtyValues = COACH_SPECIALTIES.map((r) => r.value) as readonly string[];
   const specialties = formData
     .getAll("specialties")
     .map(String)
-    .filter((s) => roleTypeValues.includes(s));
+    .filter((s) => specialtyValues.includes(s));
   const certifications = normalizeCertifications(formData.getAll("certifications").map(String));
   // Only meaningful alongside "Other"; dropping it otherwise keeps a stale
   // answer from resurfacing if they switch away and back.
